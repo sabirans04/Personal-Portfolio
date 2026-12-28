@@ -1,1 +1,6 @@
 User-agent: *
+Allow: /
+Disallow: /include/
+Disallow: /vendor/
+
+Sitemap: https://sabirans.com/sitemap.xml

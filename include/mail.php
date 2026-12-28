@@ -57,12 +57,14 @@ try {
     $mail->addReplyTo($email, $name);
 
     $mail->isHTML(true);
+    $safeName = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
+    $safeEmail = htmlspecialchars($email, ENT_QUOTES, 'UTF-8');
     $mail->Subject = "New contact form submission";
     $mail->Body    = "
-        <strong>Name:</strong> {$name}<br>
-        <strong>Email:</strong> {$email}<br><br>
+        <strong>Name:</strong> {$safeName}<br>
+        <strong>Email:</strong> {$safeEmail}<br><br>
         <strong>Message:</strong><br>
-        " . nl2br(htmlspecialchars($message)) . "
+        " . nl2br(htmlspecialchars($message, ENT_QUOTES, 'UTF-8')) . "
     ";
 
     $mail->send();
@@ -72,8 +74,8 @@ try {
     // --------------------------
     $mail->clearAllRecipients();
     $mail->addAddress($email);
-    $mail->Subject = "Thank you for contacting us!";
-    $mail->Body = "Hi {$name},<br><br>Thank you for contacting us. We'll get in touch with you as soon as possible.<br><br>Best regards,<br>Your Company";
+    $mail->Subject = "Thank you for contacting Sabir Ansari!";
+    $mail->Body = "Hi {$safeName},<br><br>Thank you for reaching out. I will get back to you as soon as possible.<br><br>Best regards,<br>Sabir Ansari";
 
     $mail->send();
 

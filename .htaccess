@@ -1,2 +1,91 @@
 # Disable directory listing
 Options -Indexes
+
+# Default index file
+DirectoryIndex index.php
+
+# Custom 404 page (returns genuine HTTP 404)
+ErrorDocument 404 /404.php
+
+# Canonical redirects and clean URLs (Apache / LiteSpeed compatible)
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Block direct access to internal templates, private config, vendor, and metadata
+  RewriteRule ^layout/ - [F,L]
+  RewriteRule ^include/config/ - [F,L]
+  RewriteRule ^vendor/ - [F,L]
+  RewriteRule ^(composer\.(json|lock)|\.git|\.env) - [F,L]
+
+  # 1. Redirect /index.html and /index.php directly to canonical https://sabirans.com/ (single 301 hop)
+  RewriteCond %{HTTP_HOST} ^(www\.)?sabirans\.com$ [NC]
+  RewriteCond %{THE_REQUEST} \s/+index\.(html|php)[\s?] [NC]
+  RewriteRule ^index\.(html|php)$ https://sabirans.com/ [R=301,L,NE]
+
+  # 2. Redirect direct .html and .php page requests to clean extensionless canonical URLs
+  RewriteCond %{HTTP_HOST} ^(www\.)?sabirans\.com$ [NC]
+  RewriteCond %{THE_REQUEST} \s/+(about|resume|portfolio|blog|contact)\.(html|php)[\s?] [NC]
+  RewriteRule ^(about|resume|portfolio|blog|contact)\.(html|php)$ https://sabirans.com/$1 [R=301,L,NE]
+
+  # 3. Remove duplicate trailing slashes on clean page routes
+  RewriteCond %{HTTP_HOST} ^(www\.)?sabirans\.com$ [NC]
+  RewriteCond %{REQUEST_URI} ^/(about|resume|portfolio|blog|contact)/$ [NC]
+  RewriteRule ^(about|resume|portfolio|blog|contact)/$ https://sabirans.com/$1 [R=301,L,NE]
+
+  # 4. Redirect www to canonical non-www HTTPS (single 301 hop)
+  RewriteCond %{HTTP_HOST} ^www\.sabirans\.com$ [NC]
+  RewriteRule ^ https://sabirans.com%{REQUEST_URI} [R=301,L,NE]
+
+  # 5. Force HTTPS on canonical host (safe behind Cloudflare / reverse proxies)
+  RewriteCond %{HTTP_HOST} ^sabirans\.com$ [NC]
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !^https$ [NC]
+  RewriteRule ^ https://sabirans.com%{REQUEST_URI} [R=301,L,NE]
+
+  # 6. Never rewrite backend endpoints, existing files, or existing directories
+  RewriteCond %{REQUEST_URI} ^/include/ [NC]
+  RewriteRule ^ - [L]
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # 7. Internally serve valid clean routes from matching PHP files (invalid paths return 404)
+  RewriteRule ^(about|resume|portfolio|blog|contact)$ $1.php [L]
+</IfModule>
+
+# Security headers
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+  Header set X-Frame-Options "SAMEORIGIN"
+  Header set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+
+  <FilesMatch "\.(webp|png|jpe?g|gif|svg|ico|woff2?)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.(css|js)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+  <FilesMatch "\.(html|php|xml|txt|webmanifest)$">
+    Header set Cache-Control "public, max-age=3600, must-revalidate"
+  </FilesMatch>
+</IfModule>
+
+# GZIP compression
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript application/json application/xml image/svg+xml application/manifest+json
+</IfModule>
+
+# Expires headers fallback
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresDefault "access plus 1 hour"
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType text/css "access plus 1 month"
+  ExpiresByType application/javascript "access plus 1 month"
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
+  ExpiresByType image/x-icon "access plus 1 year"
+</IfModule>
